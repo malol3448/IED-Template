@@ -170,7 +170,7 @@ Goose_create(char *goCbRef, MmsValue *dataSetValues)
     GooseReceiver_setInterfaceId(ctx.receiver, ethport);
 
     ctx.subscriber = GooseSubscriber_create(
-            "simpleIOGenericIO/LLN0$GO$gcbAnalogValues", NULL);
+            "Talanov/LLN0$GO$gcbTalanov", NULL);
 
     uint8_t dstMac[6] = {0x01, 0x0c, 0xcd, 0x01, 0x00, 0x01};
     GooseSubscriber_setDstMac(ctx.subscriber, dstMac);
@@ -221,9 +221,10 @@ goose_tick(void *ctx_ptr)
         /* собираем 4-битное значение */
         unsigned gpio = 0;
         for (int i = 0; i < 4; i++)
-            if (g->pins[i])
+            if (g->pins[i]){
                 gpio |= (1u << i);
-
+            }
+                
         printf("[RX] stNum=%u sqNum=%u  pins=%d %d %d %d  -> gpio=0b%04b (%u)\n",
                g->lastStNum, g->lastSqNum,
                g->pins[0], g->pins[1], g->pins[2], g->pins[3],

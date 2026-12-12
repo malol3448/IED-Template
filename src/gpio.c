@@ -13,27 +13,28 @@
 /* ============================================================
  * Настройки под конкретную плату — ИЗМЕНИТЕ ПОД СВОЁ ЖЕЛЕЗО
  * ============================================================ */
-#define GPIO_CHIP_PATH      "/dev/gpiochip1"
+#define GPIO_CHIP_PATH "/dev/gpiochip1"
 
 /* Offset линий внутри чипа */
 static const unsigned GPIO_LINES[4] = {
-    68,     /* pin 0 */
-    110,     /* pin 1 */
-    11,     /* pin 2 */
-    12      /* pin 3 */
+    68,  /* pin 0 */
+    110, /* pin 1 */
+    11,  /* pin 2 */
+    12   /* pin 3 */
 };
 
-#define CONSUMER_NAME       "ied-subscriber"
+#define CONSUMER_NAME "ied-subscriber"
 
 /* ============================================================ */
-struct gpio_ctx {
-    struct gpiod_chip          *chip;
-    struct gpiod_line_request  *request;   /* один request на 4 линии */
+struct gpio_ctx
+{
+    struct gpiod_chip *chip;
+    struct gpiod_line_request *request; /* один request на 4 линии */
 
-    bool    pins[4];        /* желаемое состояние */
-    bool    applied[4];     /* что реально записано */
-    bool    safe_mode;
-    bool    initialized;
+    bool pins[4];    /* желаемое состояние */
+    bool applied[4]; /* что реально записано */
+    bool safe_mode;
+    bool initialized;
 };
 
 gpio_ctx *
@@ -45,7 +46,8 @@ gpio_init(void)
 
     /* --- открываем чип --- */
     ctx->chip = gpiod_chip_open(GPIO_CHIP_PATH);
-    if (!ctx->chip) {
+    if (!ctx->chip)
+    {
         fprintf(stderr, "[GPIO] cannot open %s\n", GPIO_CHIP_PATH);
         free(ctx);
         return NULL;
@@ -53,7 +55,8 @@ gpio_init(void)
 
     /* --- настройки линий --- */
     struct gpiod_line_settings *settings = gpiod_line_settings_new();
-    if (!settings) {
+    if (!settings)
+    {
         fprintf(stderr, "[GPIO] gpiod_line_settings_new failed\n");
         goto fail;
     }
@@ -62,17 +65,20 @@ gpio_init(void)
     gpiod_line_settings_set_output_value(settings, GPIOD_LINE_VALUE_INACTIVE); /* безопасное = 0 */
 
     struct gpiod_line_config *line_cfg = gpiod_line_config_new();
-    if (!line_cfg) {
+    if (!line_cfg)
+    {
         fprintf(stderr, "[GPIO] gpiod_line_config_new failed\n");
         gpiod_line_settings_free(settings);
         goto fail;
     }
 
     /* добавляем все 4 линии с одинаковыми настройками */
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++)
+    {
         if (gpiod_line_config_add_line_settings(line_cfg,
                                                 &GPIO_LINES[i], 1,
-                                                settings) < 0) {
+                                                settings) < 0)
+        {
             fprintf(stderr, "[GPIO] cannot add line %u\n", GPIO_LINES[i]);
             gpiod_line_config_free(line_cfg);
             gpiod_line_settings_free(settings);
@@ -84,7 +90,8 @@ gpio_init(void)
 
     /* --- request config --- */
     struct gpiod_request_config *req_cfg = gpiod_request_config_new();
-    if (!req_cfg) {
+    if (!req_cfg)
+    {
         fprintf(stderr, "[GPIO] gpiod_request_config_new failed\n");
         gpiod_line_config_free(line_cfg);
         goto fail;
@@ -97,57 +104,81 @@ gpio_init(void)
     gpiod_request_config_free(req_cfg);
     gpiod_line_config_free(line_cfg);
 
-    if (!ctx->request) {
+    if (!ctx->request)
+    {
         fprintf(stderr, "[GPIO] gpiod_chip_request_lines failed\n");
         goto fail;
     }
 
-    for (int i = 0; i < 4; i++) {
-        ctx->pins[i]    = false;
+    for (int i = 0; i < 4; i++)
+    {
+        ctx->pins[i] = false;
         ctx->applied[i] = true;
     }
 
     enum gpiod_line_value values[4];
-    for (int i = 0; i < 4; i++) {
-        ctx->pins[i]    = true;
-        for (int j = 0; j < 4; j++){
+    for (int i = 0; i < 4; i++)
+    {
+        ctx->pins[i] = true;
+        for (int j = 0; j < 4; j++)
+        {
             values[j] = ctx->pins[j] ? GPIOD_LINE_VALUE_ACTIVE
-                                   : GPIOD_LINE_VALUE_INACTIVE;
+                                     : GPIOD_LINE_VALUE_INACTIVE;
         }
 
-        if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+        if (gpiod_line_request_set_values(ctx->request, values) == 0)
+        {
             for (int i = 0; i < 4; i++)
                 ctx->applied[i] = ctx->pins[i];
         }
-        else {
+        else
+        {
             printf("[GPIO] failed to set values\n");
         }
-        
-        printf("\n[GPIO] %d",i);
-        
-        for (int i = 0; i < 4; i++) {
-            printf("Pin: %d = %i; ",i,ctx->pins[i]);
+
+        printf("\n[GPIO] %d", i);
+
+        for (int i = 0; i < 4; i++)
+        {
+            printf("Pin: %d = %i; ", i, ctx->pins[i]);
         }
         usleep(1000 * 1000);
-        ctx->pins[i]    = false;
-     }
+        ctx->pins[i] = false;
+    }
 
-    //for (int i = 0; i < 4; i++)
-        //values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
-                                   //: GPIOD_LINE_VALUE_INACTIVE;
+    for (int j = 0; j < 4; j++)
+    {
+        values[j] = ctx->pins[j] ? GPIOD_LINE_VALUE_ACTIVE
+                                 : GPIOD_LINE_VALUE_INACTIVE;
+    }
 
-    //if (gpiod_line_request_set_values(ctx->request, values) == 0) {
-        //for (int i = 0; i < 4; i++)
-            //ctx->applied[i] = ctx->pins[i];
+    if (gpiod_line_request_set_values(ctx->request, values) == 0)
+    {
+        for (int i = 0; i < 4; i++)
+            ctx->applied[i] = ctx->pins[i];
+    }
+    else
+    {
+        printf("[GPIO] failed to set values\n");
+    }
+
+    // for (int i = 0; i < 4; i++)
+    // values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
+    //: GPIOD_LINE_VALUE_INACTIVE;
+
+    // if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+    // for (int i = 0; i < 4; i++)
+    // ctx->applied[i] = ctx->pins[i];
     //} else {
     //    fprintf(stderr, "[GPIO] failed to set values\n");
 
-    for (int i = 0; i < 4; i++) {
-        ctx->pins[i]    = false;
+    for (int i = 0; i < 4; i++)
+    {
+        ctx->pins[i] = false;
         ctx->applied[i] = true;
     }
 
-    ctx->safe_mode   = false;
+    ctx->safe_mode = false;
     ctx->initialized = true;
 
     printf("[GPIO] initialized (v2), chip=%s, lines=%u %u %u %u (safe state)\n",
@@ -163,8 +194,7 @@ fail:
     return NULL;
 }
 
-void
-gpio_set_pin(gpio_ctx *ctx, unsigned index, bool value)
+void gpio_set_pin(gpio_ctx *ctx, unsigned index, bool value)
 {
     if (!ctx || !ctx->initialized || index >= 4)
         return;
@@ -172,11 +202,14 @@ gpio_set_pin(gpio_ctx *ctx, unsigned index, bool value)
     if (ctx->safe_mode)
         return;
 
-    ctx->pins[index] = value;
+    if (value != ctx->pins[index])
+    {
+        printf("New pin (%d) value = %d\n", index, value);
+        ctx->pins[index] = value;
+    }
 }
 
-void
-gpio_set_safe(gpio_ctx *ctx)
+void gpio_set_safe(gpio_ctx *ctx)
 {
     if (!ctx || !ctx->initialized)
         return;
@@ -191,10 +224,10 @@ gpio_set_safe(gpio_ctx *ctx)
         GPIOD_LINE_VALUE_INACTIVE,
         GPIOD_LINE_VALUE_INACTIVE,
         GPIOD_LINE_VALUE_INACTIVE,
-        GPIOD_LINE_VALUE_INACTIVE
-    };
+        GPIOD_LINE_VALUE_INACTIVE};
 
-    if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+    if (gpiod_line_request_set_values(ctx->request, values) == 0)
+    {
         for (int i = 0; i < 4; i++)
             ctx->applied[i] = false;
     }
@@ -202,8 +235,7 @@ gpio_set_safe(gpio_ctx *ctx)
     printf("[GPIO] safe state applied (all outputs OFF)\n");
 }
 
-void
-gpio_clear_safe(gpio_ctx *ctx)
+void gpio_clear_safe(gpio_ctx *ctx)
 {
     if (!ctx || !ctx->initialized)
         return;
@@ -212,50 +244,55 @@ gpio_clear_safe(gpio_ctx *ctx)
     printf("[GPIO] safe mode cleared\n");
 }
 
-void
-gpio_tick(gpio_ctx *ctx)
+void gpio_tick(gpio_ctx *ctx)
 {
     if (!ctx || !ctx->initialized)
         return;
 
     /* проверяем, нужно ли что-то менять */
     bool need_update = false;
-    for (int i = 0; i < 4; i++) {
-        if (ctx->pins[i] != ctx->applied[i]) {
+    for (int i = 0; i < 4; i++)
+    {
+        if (ctx->pins[i] != ctx->applied[i])
+        {
             need_update = true;
             break;
         }
     }
     if (!need_update)
+    {
         return;
-
+    }
+    printf("need_update = %d\n", need_update);
     enum gpiod_line_value values[4];
     for (int i = 0; i < 4; i++)
         values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
-                                  : GPIOD_LINE_VALUE_INACTIVE;
+                                 : GPIOD_LINE_VALUE_INACTIVE;
 
-    if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+    if (gpiod_line_request_set_values(ctx->request, values) == 0)
+    {
         for (int i = 0; i < 4; i++)
             ctx->applied[i] = ctx->pins[i];
-    } else {
+    }
+    else
+    {
         fprintf(stderr, "[GPIO] failed to set values\n");
     }
 }
 
-void
-gpio_destroy(gpio_ctx *ctx)
+void gpio_destroy(gpio_ctx *ctx)
 {
     if (!ctx)
         return;
 
-    if (ctx->initialized) {
+    if (ctx->initialized)
+    {
         /* перед освобождением — безопасное состояние */
         enum gpiod_line_value values[4] = {
             GPIOD_LINE_VALUE_INACTIVE,
             GPIOD_LINE_VALUE_INACTIVE,
             GPIOD_LINE_VALUE_INACTIVE,
-            GPIOD_LINE_VALUE_INACTIVE
-        };
+            GPIOD_LINE_VALUE_INACTIVE};
         gpiod_line_request_set_values(ctx->request, values);
 
         gpiod_line_request_release(ctx->request);
