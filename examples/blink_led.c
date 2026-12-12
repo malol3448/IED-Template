@@ -26,7 +26,7 @@
 
 // Параметры светодиода по условию примера.
 static const char kChipPath[] = "/dev/gpiochip1";
-static const unsigned int kLineOffset = 11;
+static const unsigned int kLineOffset = 12;
 static const unsigned int kPeriodMs = 500;  // полупериод мигания
 
 static volatile sig_atomic_t g_running = 1;

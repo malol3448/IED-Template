@@ -3,26 +3,29 @@
 #include <string.h>
 #include <stdbool.h>
 #include <gpiod.h>
+#include <time.h>
+#include <errno.h>
+#include <signal.h>
+#include <unistd.h>
 
 #include "gpio.h"
 
 /* ============================================================
  * Настройки под конкретную плату — ИЗМЕНИТЕ ПОД СВОЁ ЖЕЛЕЗО
  * ============================================================ */
-#define GPIO_CHIP_PATH      "/dev/gpiochip0"
+#define GPIO_CHIP_PATH      "/dev/gpiochip1"
 
 /* Offset линий внутри чипа */
 static const unsigned GPIO_LINES[4] = {
-    17,     /* pin 0 */
-    27,     /* pin 1 */
-    22,     /* pin 2 */
-    23      /* pin 3 */
+    68,     /* pin 0 */
+    110,     /* pin 1 */
+    11,     /* pin 2 */
+    12      /* pin 3 */
 };
 
 #define CONSUMER_NAME       "ied-subscriber"
 
 /* ============================================================ */
-
 struct gpio_ctx {
     struct gpiod_chip          *chip;
     struct gpiod_line_request  *request;   /* один request на 4 линии */
@@ -101,7 +104,47 @@ gpio_init(void)
 
     for (int i = 0; i < 4; i++) {
         ctx->pins[i]    = false;
-        ctx->applied[i] = false;
+        ctx->applied[i] = true;
+    }
+
+    enum gpiod_line_value values[4];
+    for (int i = 0; i < 4; i++) {
+        ctx->pins[i]    = true;
+        for (int j = 0; j < 4; j++){
+            values[j] = ctx->pins[j] ? GPIOD_LINE_VALUE_ACTIVE
+                                   : GPIOD_LINE_VALUE_INACTIVE;
+        }
+
+        if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+            for (int i = 0; i < 4; i++)
+                ctx->applied[i] = ctx->pins[i];
+        }
+        else {
+            printf("[GPIO] failed to set values\n");
+        }
+        
+        printf("\n[GPIO] %d",i);
+        
+        for (int i = 0; i < 4; i++) {
+            printf("Pin: %d = %i; ",i,ctx->pins[i]);
+        }
+        usleep(1000 * 1000);
+        ctx->pins[i]    = false;
+     }
+
+    //for (int i = 0; i < 4; i++)
+        //values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
+                                   //: GPIOD_LINE_VALUE_INACTIVE;
+
+    //if (gpiod_line_request_set_values(ctx->request, values) == 0) {
+        //for (int i = 0; i < 4; i++)
+            //ctx->applied[i] = ctx->pins[i];
+    //} else {
+    //    fprintf(stderr, "[GPIO] failed to set values\n");
+
+    for (int i = 0; i < 4; i++) {
+        ctx->pins[i]    = false;
+        ctx->applied[i] = true;
     }
 
     ctx->safe_mode   = false;

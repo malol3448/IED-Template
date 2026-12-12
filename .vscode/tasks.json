@@ -42,9 +42,9 @@
         },
         {
             // Загрузка бинарника на Orange Pi PC 2 и запуск gdbserver.
-            "label": "Deploy & gdbserver (orangepi-pc2)",
+            "label": "Deploy & (orangepi-pc2)",
             "type": "shell",
-            "command": "scp build-aarch64/ied_exe root@192.168.100.52:/root/ && ssh root@192.168.100.52 \"pkill -f 'gdbserver 0.0.0.0:1234' ; nohup gdbserver 0.0.0.0:1234 /root/ied_exe eth0 >/tmp/gdbserver.log 2>&1 & sleep 1; echo 'gdbserver started on 192.168.100.52:1234'",
+            "command": "scp build-aarch64/examples/blink_led root@192.168.100.52:/root/malol/",
             "problemMatcher": [],
             "detail": "scp бинарника на плату PC 2 + запуск gdbserver :1234"
         },
