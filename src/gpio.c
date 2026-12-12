@@ -162,16 +162,6 @@ gpio_init(void)
         printf("[GPIO] failed to set values\n");
     }
 
-    // for (int i = 0; i < 4; i++)
-    // values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
-    //: GPIOD_LINE_VALUE_INACTIVE;
-
-    // if (gpiod_line_request_set_values(ctx->request, values) == 0) {
-    // for (int i = 0; i < 4; i++)
-    // ctx->applied[i] = ctx->pins[i];
-    //} else {
-    //    fprintf(stderr, "[GPIO] failed to set values\n");
-
     for (int i = 0; i < 4; i++)
     {
         ctx->pins[i] = false;
@@ -248,22 +238,6 @@ void gpio_tick(gpio_ctx *ctx)
 {
     if (!ctx || !ctx->initialized)
         return;
-
-    /* проверяем, нужно ли что-то менять */
-    bool need_update = false;
-    for (int i = 0; i < 4; i++)
-    {
-        if (ctx->pins[i] != ctx->applied[i])
-        {
-            need_update = true;
-            break;
-        }
-    }
-    if (!need_update)
-    {
-        return;
-    }
-    printf("need_update = %d\n", need_update);
     enum gpiod_line_value values[4];
     for (int i = 0; i < 4; i++)
         values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE

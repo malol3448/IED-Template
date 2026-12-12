@@ -51,24 +51,8 @@ main(int argc, char **argv)
 
         bool link_ok = goose_link_ok(goose);
 
-        /* 2. реакция на изменение состояния связи */
-        if (link_ok && !prev_link_ok) {
-            printf("[LINK] restored\n");
-            /* при восстановлении снимаем safe_mode косвенно —
-               просто снова начнём писать значения */
-            if (gpio) {
-                /* разрешаем обычную работу */
-                /* (safe_mode сбрасывается ниже через обычный set_pin) */
-            }
-        }
-        else if (!link_ok && prev_link_ok) {
-            printf("[LINK] timeout — outputs to safe state\n");
-            if (gpio)
-                gpio_set_safe(gpio);
-        }
-        prev_link_ok = link_ok;
 
-        /* 3. если связь в норме — копируем принятые пины на светодиоды */
+        /* 2. если связь в норме — копируем принятые пины на светодиоды */
         if (gpio && link_ok) {
             /* снимаем safe_mode, если он был */
             /* (gpio_set_pin сам игнорирует запись в safe_mode,
@@ -78,7 +62,7 @@ main(int argc, char **argv)
                 gpio_set_pin(gpio, i, goose_get_pin(goose, i));
         }
 
-        /* 4. физическая запись в линии */
+        /* 3. физическая запись в линии */
         if (gpio)
             gpio_tick(gpio);
 
