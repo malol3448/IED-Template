@@ -238,6 +238,22 @@ void gpio_tick(gpio_ctx *ctx)
 {
     if (!ctx || !ctx->initialized)
         return;
+
+    /* проверяем, нужно ли что-то менять */
+    bool need_update = false;
+    for (int i = 0; i < 4; i++)
+    {
+        if (ctx->pins[i] != ctx->applied[i])
+        {
+            need_update = true;
+            break;
+        }
+    }
+    if (!need_update)
+    {
+        return;
+    }
+    printf("need_update = %d\n", need_update);
     enum gpiod_line_value values[4];
     for (int i = 0; i < 4; i++)
         values[i] = ctx->pins[i] ? GPIOD_LINE_VALUE_ACTIVE
